@@ -29,3 +29,14 @@ tt_content.svbs_newsticker {
     templateRootPaths.200 = EXT:sv_bad_schwartau/Resources/Private/Templates/ContentElements/
     dataProcessing.10 = SvBadSchwartau\SvBadSchwartau\DataProcessing\NewstickerProcessor
 }
+
+# Pick again on each request while keeping the surrounding page cacheable.
+tt_content.svbs_random_image = COA_INT
+tt_content.svbs_random_image {
+    10 =< lib.contentElement
+    10 {
+        templateName = RandomImage
+        templateRootPaths.200 = EXT:sv_bad_schwartau/Resources/Private/Templates/ContentElements/
+        dataProcessing.10 = SvBadSchwartau\SvBadSchwartau\DataProcessing\RandomImageProcessor
+    }
+}

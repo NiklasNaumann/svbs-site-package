@@ -1,4 +1,8 @@
 services:
+  SvBadSchwartau\SvBadSchwartau\DataProcessing\RandomImageProcessor:
+    autowire: true
+    public: true
+
   SvBadSchwartau\SvBadSchwartau\Domain\Repository\NewstickerRepository:
     autowire: true
 

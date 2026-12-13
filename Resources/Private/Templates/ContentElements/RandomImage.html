@@ -1,0 +1,23 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" xmlns:bk2k="http://typo3.org/ns/BK2K/BootstrapPackage/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:if condition="{randomImage}">
+    <bk2k:frame
+        id="c{data.uid}"
+        type="{data.CType}"
+        size="default"
+        layout="{data.frame_layout}"
+        frameClass="{data.frame_class}"
+        frameAttributes="{frameAttributes}"
+        spaceBefore="{data.space_before_class}"
+        spaceAfter="{data.space_after_class}"
+        options="{data.frame_options}"
+        backgroundColor="{data.background_color_class}"
+        backgroundImage="{backgroundImage.0}"
+        backgroundImageOptions="{data.background_image_options}"
+    >
+        <f:link.typolink parameter="{randomImageLink}">
+            <f:image image="{randomImage}" class="img-fluid" maxWidth="1600"
+                alt="{f:if(condition: randomImage.properties.alternative, then: randomImage.properties.alternative, else: randomImage.name)}" />
+        </f:link.typolink>
+    </bk2k:frame>
+</f:if>
+</html>

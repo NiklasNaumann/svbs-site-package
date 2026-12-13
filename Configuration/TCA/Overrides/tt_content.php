@@ -30,3 +30,32 @@ $GLOBALS['TCA']['tt_content']['types']['svbs_newsticker'] = [
     // Messages are edited only in the dedicated Newsticker backend module.
     'showitem' => 'tx_svbs_ticker_categories',
 ];
+
+ExtensionManagementUtility::addTcaSelectItem('tt_content', 'CType', [
+    'label' => 'Zufallsbild',
+    'value' => 'svbs_random_image',
+    'icon' => 'content-image',
+    'group' => 'default',
+    'description' => 'Zeigt ein zufälliges Bild mit dem Link seines Quellordners.',
+]);
+$GLOBALS['TCA']['tt_content']['ctrl']['typeicon_classes']['svbs_random_image'] = 'content-image';
+ExtensionManagementUtility::addTCAcolumns('tt_content', [
+    'tx_svbs_image_sources' => [
+        'label' => 'Bildquellen',
+        'description' => 'Pro Quelle einen öffentlichen Ordner und optional ein Linkziel auswählen. Unterordner werden nicht durchsucht.',
+        'config' => [
+            'type' => 'inline',
+            'foreign_table' => 'tx_svbadschwartau_image_source',
+            'foreign_field' => 'parent_uid',
+            'foreign_sortby' => 'sorting',
+            'minitems' => 1,
+            'appearance' => [
+                'newRecordLinkTitle' => 'Bildquelle hinzufügen',
+                'useSortable' => true,
+            ],
+        ],
+    ],
+]);
+$GLOBALS['TCA']['tt_content']['types']['svbs_random_image'] = [
+    'showitem' => 'tx_svbs_image_sources',
+];

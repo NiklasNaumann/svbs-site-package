@@ -100,3 +100,18 @@ php Tests/Standalone/NewstickerTest.php
 Sie prüfen mit kontrollierten API-Doubles Ordner-/Rechtegrenzen, CRUD,
 Formularschutz, Datenfilterung und Cache-Tags. Die Tests starten kein TYPO3 und
 ersetzen keinen Integrationstest im laufenden TYPO3-Backend.
+
+## Zufallsbild
+
+Nach dem Update die Datenbankstruktur über `vendor/bin/typo3 extension:setup`
+aktualisieren und den TYPO3-Cache leeren. Für Redakteure gegebenenfalls die
+Tabelle „Bildquelle“ und das Inhaltselement „Zufallsbild“ freigeben.
+
+Unter **Zufallsbild → Bildquelle hinzufügen** jeweils einen öffentlichen Ordner
+und optional ein Linkziel auswählen. Ohne Link bleibt das Bild unverlinkt.
+Bei jedem Aufruf wählt TYPO3 zuerst eine zufällige Quelle und daraus ein Bild.
+Wiederholungen sind möglich. Nur direkt im Ordner liegende JPG-, JPEG-, PNG-,
+GIF-, WebP- und AVIF-Dateien werden berücksichtigt. Gibt es in keiner Quelle
+ein passendes Bild, bleibt das Element unsichtbar.
+
+Die Auswahl lässt sich mit `php Tests/Standalone/RandomImageTest.php` prüfen.
