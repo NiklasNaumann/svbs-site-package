@@ -20,8 +20,9 @@ plugin.tx_ttaddress._LOCAL_LANG {
     }
 }
 
-tt_content.svbs_newsticker = FLUIDTEMPLATE
+tt_content.svbs_newsticker =< lib.contentElement
 tt_content.svbs_newsticker {
-    file = EXT:sv_bad_schwartau/Resources/Private/Templates/ContentElements/Newsticker.html
+    templateName = Newsticker
+    templateRootPaths.200 = EXT:sv_bad_schwartau/Resources/Private/Templates/ContentElements/
     dataProcessing.10 = SvBadSchwartau\SvBadSchwartau\DataProcessing\NewstickerProcessor
 }
