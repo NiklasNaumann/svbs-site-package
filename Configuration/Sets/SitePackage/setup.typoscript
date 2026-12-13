@@ -4,6 +4,9 @@ page {
 	custom = EXT:sv_bad_schwartau/Resources/Public/Css/custom.css
     }
 
+    # Keep gallery pagination links with a content anchor navigable.
+    includeJSFooterlibs.bootstrap_smoothscroll = EXT:sv_bad_schwartau/Resources/Public/JavaScript/smoothscroll.js
+
     includeJSFooter {
         sv_bad_schwartau_scripts = EXT:sv_bad_schwartau/Resources/Public/JavaScript/main.js
     }
