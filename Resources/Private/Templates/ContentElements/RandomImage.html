@@ -14,10 +14,12 @@
         backgroundImage="{backgroundImage.0}"
         backgroundImageOptions="{data.background_image_options}"
     >
+        <f:render partial="Header/All" arguments="{_all}" />
         <f:link.typolink parameter="{randomImageLink}">
             <f:image image="{randomImage}" class="img-fluid" maxWidth="1600"
                 alt="{f:if(condition: randomImage.properties.alternative, then: randomImage.properties.alternative, else: randomImage.name)}" />
         </f:link.typolink>
+        <f:render partial="Footer/All" arguments="{_all}" />
     </bk2k:frame>
 </f:if>
 </html>

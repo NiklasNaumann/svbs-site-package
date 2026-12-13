@@ -107,7 +107,11 @@ Nach dem Update die Datenbankstruktur über `vendor/bin/typo3 extension:setup`
 aktualisieren und den TYPO3-Cache leeren. Für Redakteure gegebenenfalls die
 Tabelle „Bildquelle“ und das Inhaltselement „Zufallsbild“ freigeben.
 
-Unter **Zufallsbild → Bildquelle hinzufügen** einen oder mehrere öffentliche
+Unter **Allgemein** lassen sich Überschrift, Unterüberschrift und Überschriftenlink
+wie bei der Bootstrap-Galerie einstellen. **Erscheinungsbild** enthält die Rahmen-
+und Abstandseinstellungen. Ohne passendes Bild bleibt auch die Überschrift verborgen.
+
+Unter **Bilder → Bildquelle hinzufügen** einen oder mehrere öffentliche
 Ordner auswählen. Das optionale Linkziel gilt für alle Ordner dieser Quelle.
 Für ein anderes Linkziel eine weitere Quelle anlegen.
 Bei jedem Aufruf wählt TYPO3 zufällig eine Quelle, darin einen Ordner und daraus
