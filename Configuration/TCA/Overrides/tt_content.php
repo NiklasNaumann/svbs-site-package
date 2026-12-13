@@ -42,7 +42,7 @@ $GLOBALS['TCA']['tt_content']['ctrl']['typeicon_classes']['svbs_random_image'] =
 ExtensionManagementUtility::addTCAcolumns('tt_content', [
     'tx_svbs_image_sources' => [
         'label' => 'Bildquellen',
-        'description' => 'Pro Quelle einen öffentlichen Ordner und optional ein Linkziel auswählen. Unterordner werden nicht durchsucht.',
+        'description' => 'Pro Quelle einen oder mehrere öffentliche Ordner und optional ein gemeinsames Linkziel auswählen. Unterordner werden nicht durchsucht.',
         'config' => [
             'type' => 'inline',
             'foreign_table' => 'tx_svbadschwartau_image_source',

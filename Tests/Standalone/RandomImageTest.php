@@ -94,5 +94,11 @@ namespace {
             throw new RuntimeException('Image and link do not belong to the same folder');
         }
     }
+    foreach (['1:/a/,1:/empty/' => $a, '1:/gone/, 2:/b/,1:/private/' => $b] as $folders => $image) {
+        $renderer->sources = [['folder' => $folders, 'link_target' => 't3://page?uid=93']];
+        if ($render() !== $data + ['randomImage' => $image, 'randomImageLink' => 't3://page?uid=93']) {
+            throw new RuntimeException('Multi-folder source lost its image or shared link');
+        }
+    }
     echo "Random image checks passed (controlled API doubles)\n";
 }

@@ -23,13 +23,12 @@ return [
             'config' => [
                 'type' => 'folder',
                 'minitems' => 1,
-                'maxitems' => 1,
-                'size' => 1,
+                'size' => 8,
             ],
         ],
         'link_target' => [
             'label' => 'Link beim Klick auf das Bild',
-            'description' => 'Leer lassen, um Bilder aus diesem Ordner ohne Link anzuzeigen.',
+            'description' => 'Der Link gilt für alle Ordner dieser Quelle. Leer lassen für Bilder ohne Link.',
             'config' => ['type' => 'link'],
         ],
     ],

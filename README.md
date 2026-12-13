@@ -107,9 +107,11 @@ Nach dem Update die Datenbankstruktur über `vendor/bin/typo3 extension:setup`
 aktualisieren und den TYPO3-Cache leeren. Für Redakteure gegebenenfalls die
 Tabelle „Bildquelle“ und das Inhaltselement „Zufallsbild“ freigeben.
 
-Unter **Zufallsbild → Bildquelle hinzufügen** jeweils einen öffentlichen Ordner
-und optional ein Linkziel auswählen. Ohne Link bleibt das Bild unverlinkt.
-Bei jedem Aufruf wählt TYPO3 zuerst eine zufällige Quelle und daraus ein Bild.
+Unter **Zufallsbild → Bildquelle hinzufügen** einen oder mehrere öffentliche
+Ordner auswählen. Das optionale Linkziel gilt für alle Ordner dieser Quelle.
+Für ein anderes Linkziel eine weitere Quelle anlegen.
+Bei jedem Aufruf wählt TYPO3 zufällig eine Quelle, darin einen Ordner und daraus
+ein Bild. Leere und fehlende Ordner werden übersprungen.
 Wiederholungen sind möglich. Nur direkt im Ordner liegende JPG-, JPEG-, PNG-,
 GIF-, WebP- und AVIF-Dateien werden berücksichtigt. Gibt es in keiner Quelle
 ein passendes Bild, bleibt das Element unsichtbar.

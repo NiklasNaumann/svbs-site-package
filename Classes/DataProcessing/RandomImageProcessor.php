@@ -30,10 +30,22 @@ final class RandomImageProcessor implements DataProcessorInterface
         // Give each source equal weight and only scan further folders if necessary.
         shuffle($sources);
         foreach ($sources as $source) {
-            $identifier = trim((string)$source['folder']);
-            if ($identifier === '') {
-                continue;
+            $image = $this->pickImage((string)$source['folder']);
+            if ($image !== null) {
+                $processedData['randomImage'] = $image;
+                $processedData['randomImageLink'] = (string)$source['link_target'];
+                break;
             }
+        }
+
+        return $processedData;
+    }
+
+    private function pickImage(string $folderList): ?File
+    {
+        $identifiers = array_unique(array_filter(array_map('trim', explode(',', $folderList))));
+        shuffle($identifiers);
+        foreach ($identifiers as $identifier) {
             try {
                 $folder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
                 $storage = $folder->getStorage();
@@ -50,12 +62,10 @@ final class RandomImageProcessor implements DataProcessorInterface
                 continue;
             }
             if ($images !== []) {
-                $processedData['randomImage'] = $images[array_rand($images)];
-                $processedData['randomImageLink'] = (string)$source['link_target'];
-                break;
+                return $images[array_rand($images)];
             }
         }
 
-        return $processedData;
+        return null;
     }
 }
