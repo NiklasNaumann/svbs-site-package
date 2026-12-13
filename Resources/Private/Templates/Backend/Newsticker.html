@@ -24,6 +24,7 @@
                         <label class="form-label" for="new-message">Neue Kurzmeldung</label>
                         <textarea class="form-control mb-2" id="new-message" name="message" rows="2" maxlength="1000" required aria-describedby="new-message-help">{newMessage}</textarea>
                         <p class="form-text" id="new-message-help">Eine kurze Nachricht als reinen Text eingeben, maximal 1000 Zeichen.</p>
+                        <f:render partial="Backend/TickerCategories" arguments="{options: newCategoryOptions, prefix: 'new'}" />
                         <button type="submit" class="btn btn-primary">Hinzufügen</button>
                     </div>
                 </form>
@@ -35,6 +36,11 @@
                         <f:for each="{messages}" as="message">
                             <li class="list-group-item">
                                 <p class="mb-1 text-break"><strong>{message.message}</strong></p>
+                                <p class="mb-1">
+                                    <f:for each="{message.categoryLabels}" as="label"><span class="badge text-bg-secondary">{label}</span> </f:for>
+                                    <f:if condition="{message.hasCategories} == 0">Ohne Kategorie</f:if>
+                                    <f:if condition="{message.restrictedCategoryCount}">Weitere zugewiesene Kategorien sind für dich nicht auswählbar.</f:if>
+                                </p>
                                 <p class="text-muted">
                                     <f:if condition="{message.hidden}"><f:then>Ausgeblendet</f:then><f:else>Aktiv</f:else></f:if>
                                     · <f:format.date format="d.m.Y H:i">{message.crdate}</f:format.date>
@@ -59,6 +65,8 @@
                                         <input type="hidden" name="formToken" value="{message.tokens.update}">
                                         <label class="form-label" for="message-{message.uid}">Kurzmeldung bearbeiten</label>
                                         <textarea class="form-control mb-2" id="message-{message.uid}" name="message" rows="2" maxlength="1000" required>{message.editMessage}</textarea>
+                                        <f:render partial="Backend/TickerCategories" arguments="{options: message.categoryOptions, prefix: message.uid}" />
+                                        <f:if condition="{message.restrictedCategoryCount}"><p class="form-text">Nicht auswählbare, bereits zugewiesene Kategorien bleiben beim Speichern erhalten.</p></f:if>
                                         <button type="submit" class="btn btn-primary">Speichern</button>
                                     </form>
                                 </details>

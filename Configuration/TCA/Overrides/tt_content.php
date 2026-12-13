@@ -15,8 +15,18 @@ ExtensionManagementUtility::addTcaSelectItem('tt_content', 'CType', [
 ]);
 
 $GLOBALS['TCA']['tt_content']['ctrl']['typeicon_classes']['svbs_newsticker'] = 'content-text';
+ExtensionManagementUtility::addTCAcolumns('tt_content', [
+    'tx_svbs_ticker_categories' => [
+        'label' => 'Newsticker-Kategorien',
+        'description' => 'Keine Auswahl: alle aktiven Meldungen. Bei mehreren Kategorien reicht eine Übereinstimmung.',
+        'config' => [
+            'type' => 'category',
+            'relationship' => 'oneToMany',
+        ],
+    ],
+]);
 $GLOBALS['TCA']['tt_content']['types']['svbs_newsticker'] = [
     // TYPO3 13.4 adds the placement, language and access fields automatically.
     // Messages are edited only in the dedicated Newsticker backend module.
-    'showitem' => '',
+    'showitem' => 'tx_svbs_ticker_categories',
 ];

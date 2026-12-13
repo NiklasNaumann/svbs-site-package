@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 namespace Psr\Http\Message { interface ResponseInterface {} interface ServerRequestInterface {} }
+namespace Doctrine\DBAL { class ArrayParameterType { public const INTEGER = 1; } }
 namespace TYPO3\CMS\Backend\Routing {
     class UriBuilder { public function buildUriFromRoute($route, $parameters = []) { return '/module?token=route&' . http_build_query($parameters); } }
 }
@@ -30,7 +31,11 @@ namespace TYPO3\CMS\Core\Authentication {
         public int $workspace = 0;
         public bool $tableAllowed = true;
         public bool $recordAllowed = true;
-        public function check($name, $value) { return $this->tableAllowed; }
+        public bool $categoriesAllowed = true;
+        public array $categoryMounts = [];
+        public function check($name, $value) { return $value === 'sys_category' ? $this->categoriesAllowed : $this->tableAllowed; }
+        public function isAdmin() { return false; }
+        public function getCategoryMountPoints() { return $this->categoryMounts; }
         public function getPagePermsClause($permission) { return 'permissions'; }
         public function recordEditAccessInternals($table, $record, $new = false) { return $this->recordAllowed; }
     }
@@ -53,27 +58,38 @@ namespace TYPO3\CMS\Core\Database {
     class Connection { public const PARAM_INT = 1; }
     class ConnectionPool {
         public static array $records = [];
+        public static array $categories = [];
         public function getQueryBuilderForTable($table) { return new Query(); }
     }
     class Query {
         private array $restrictions = [];
         private array $conditions = [];
         private array $ordering = [];
+        private string $table = '';
         public function getRestrictions() { return $this; }
         public function removeAll() { $this->restrictions = []; return $this; }
         public function add($restriction) { $this->restrictions[] = $restriction; return $this; }
         public function select(...$fields) { return $this; }
-        public function from($table) { return $this; }
+        public function from($table) { $this->table = $table; return $this; }
         public function expr() { return $this; }
-        public function eq($field, $value) { return [$field, $value]; }
+        public function eq($field, $value) { return ['eq', $field, $value]; }
+        public function neq($field, $value) { return ['neq', $field, $value]; }
+        public function in($field, $value) { return ['in', $field, $value]; }
         public function createNamedParameter($value, $type = null) { return $value; }
         public function where(...$conditions) { $this->conditions = $conditions; return $this; }
         public function orderBy($field, $direction = 'ASC') { $this->ordering = [[$field, $direction]]; return $this; }
         public function addOrderBy($field, $direction = 'ASC') { $this->ordering[] = [$field, $direction]; return $this; }
         public function executeQuery() { return $this; }
         public function fetchAllAssociative() {
-            $rows = array_filter(ConnectionPool::$records, function ($row) {
-                foreach ($this->conditions as [$field, $value]) { if ($row[$field] !== $value) { return false; } }
+            $rows = array_filter($this->table === 'sys_category' ? ConnectionPool::$categories : ConnectionPool::$records, function ($row) {
+                foreach ($this->conditions as [$operation, $field, $value]) {
+                    $matches = match ($operation) {
+                        'eq' => $row[$field] === $value,
+                        'neq' => $row[$field] !== $value,
+                        'in' => in_array($row[$field], $value, true),
+                    };
+                    if (!$matches) { return false; }
+                }
                 foreach ($this->restrictions as $restriction) {
                     if ($restriction instanceof \TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction && $row['deleted']) { return false; }
                     if ($restriction instanceof \TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction && $row['hidden']) { return false; }
@@ -157,8 +173,21 @@ namespace {
         DataHandler::$writes = []; DataHandler::$fail = false; CacheManager::$flushes = [];
         ConnectionPool::$records = [];
         foreach ([[1,10,0,0,100], [2,10,1,0,200], [3,20,0,0,300], [4,10,0,1,400], [5,10,0,0,500]] as [$uid,$pid,$hidden,$deleted,$crdate]) {
-            ConnectionPool::$records[] = compact('uid','pid','hidden','deleted','crdate') + ['message' => 'Message ' . $uid, 'tstamp' => 1];
+            ConnectionPool::$records[] = compact('uid','pid','hidden','deleted','crdate') + ['message' => 'Message ' . $uid, 'tstamp' => 1, 'categories' => [1=>'11',2=>'12',3=>'13',4=>'11',5=>'12,13'][$uid]];
         }
+        ConnectionPool::$categories = [
+            ['uid'=>11,'title'=>'Verein','parent'=>0],
+            ['uid'=>12,'title'=>'Jugend','parent'=>11],
+            ['uid'=>13,'title'=>'Open','parent'=>0,'hidden'=>1],
+            ['uid'=>14,'title'=>'Deleted','parent'=>0,'deleted'=>1],
+            ['uid'=>15,'title'=>'Translated','parent'=>0,'sys_language_uid'=>1],
+            ['uid'=>16,'title'=>'Draft','parent'=>0,'t3ver_wsid'=>1],
+            ['uid'=>17,'title'=>'Placeholder','parent'=>0,'pid'=>-1],
+        ];
+        foreach (ConnectionPool::$categories as &$category) {
+            $category += ['pid'=>0,'hidden'=>0,'deleted'=>0,'sys_language_uid'=>0,'t3ver_wsid'=>0];
+        }
+        unset($category);
     }
     $repository = new NewstickerRepository(new ConnectionPool());
     $controller = new NewstickerController(new \TYPO3\CMS\Backend\Template\ModuleTemplateFactory(), new \TYPO3\CMS\Backend\Routing\UriBuilder(), $repository, new \TYPO3\CMS\Core\FormProtection\FormProtectionFactory(), new \TYPO3\CMS\Core\Site\SiteFinder(), new CacheManager());
@@ -166,7 +195,8 @@ namespace {
         $view = $controller->handleRequest(new Request())->data;
         return ['site' => 'home', 'operation' => $operation, 'uid' => $uid,
             'formToken' => $operation === 'create' ? $view['createToken'] : $view['messages'][$uid]['tokens'][$operation],
-            'revision' => $operation === 'create' ? '' : $view['messages'][$uid]['revision'], 'message' => ' New message '];
+            'revision' => $operation === 'create' ? '' : $view['messages'][$uid]['revision'], 'message' => ' New message ',
+            'categories' => $operation === 'update' ? array_column(array_filter($view['messages'][$uid]['categoryOptions'], fn ($option) => $option['selected']), 'uid') : []];
     }
 
     resetState();
@@ -192,8 +222,8 @@ namespace {
         check($response->status === 303 && str_contains($response->uri, 'site=home'), 'CRUD redirect missing: ' . $operation);
         [$data,$commands] = DataHandler::$writes[0];
         $expected = match ($operation) {
-            'create' => [[NewstickerRepository::TABLE => ['NEWsvbsTicker' => ['pid'=>10,'message'=>'New message','hidden'=>0]]], []],
-            'update' => [[NewstickerRepository::TABLE => [1 => ['message'=>'New message']]], []],
+            'create' => [[NewstickerRepository::TABLE => ['NEWsvbsTicker' => ['pid'=>10,'message'=>'New message','hidden'=>0,'categories'=>'']]], []],
+            'update' => [[NewstickerRepository::TABLE => [1 => ['message'=>'New message','categories'=>'11']]], []],
             'toggle' => [[NewstickerRepository::TABLE => [1 => ['hidden'=>1]]], []],
             'delete' => [[], [NewstickerRepository::TABLE => [1 => ['delete'=>1]]]],
         };
@@ -243,5 +273,57 @@ namespace {
     $request = new Request(attributes: ['site'=>new Site('disabled',0)]);
     $processed = $processor->process(new \TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer($request),[],[],['data'=>['bodytext'=>'Old text']]);
     check($processed['tickerMessages'] === [], 'unconfigured ticker used legacy text');
+    resetState();
+    check(array_column($repository->findByStoragePid(10, false, [11]), 'uid') === [1], 'single-category filter failed');
+    check(array_column($repository->findByStoragePid(10, false, [11,13]), 'uid') === [5,1], 'category OR filter or deduplication failed');
+    check(array_column($repository->findByStoragePid(10, false, [12]), 'uid') === [5], 'category filter exposed hidden message');
+    check($repository->findByStoragePid(10, false, [999]) === [], 'unmatched filter returned messages');
+    check(NewstickerRepository::categoryIds('12, 11,12,0,invalid') === [11,12], 'category normalization failed');
+    check(NewstickerRepository::categoryIds(null) === [], 'uncategorized legacy rows failed');
+    ConnectionPool::$records[] = ['uid'=>6,'pid'=>10,'message'=>'No category','categories'=>null,'hidden'=>0,'deleted'=>0,'crdate'=>600,'tstamp'=>1];
+    check(array_column($repository->findByStoragePid(10), 'uid') === [6,5,1], 'uncategorized message missing from unfiltered ticker');
+    check(array_column($repository->findByStoragePid(10,false,[11]), 'uid') === [1], 'filtered ticker included uncategorized message');
+    $request = new Request(attributes: ['site'=>new Site('home',10),'frontend.cache.collector'=>$collector]);
+    $processed = $processor->process(new \TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer($request),[],[],['data'=>['tx_svbs_ticker_categories'=>'11']]);
+    check($processed['tickerMessages'] === ['Message 1'], 'content element category selection ignored');
+    $processed = $processor->process(new \TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer($request),[],[],['data'=>['tx_svbs_ticker_categories'=>'999']]);
+    check($processed['tickerMessages'] === [], 'unmatched content filter leaked messages');
+
+    resetState();
+    $view = $controller->handleRequest(new Request())->data;
+    check(array_column($view['newCategoryOptions'],'uid') === [12,13,11], 'category options include deleted/translated/workspace rows or omit hidden categories');
+    check($view['messages'][1]['categoryOptions'][11]['selected'], 'existing message category not selected');
+    foreach (['create','update'] as $operation) {
+        resetState(); $body = form($controller,$operation); $body['categories'] = ['13','12','12'];
+        $controller->handleRequest(new Request('POST',$body));
+        $key = $operation === 'create' ? 'NEWsvbsTicker' : 1;
+        check(DataHandler::$writes[0][0][NewstickerRepository::TABLE][$key]['categories'] === '12,13', 'category assignment did not save canonical relation: '.$operation);
+    }
+    resetState(); $body = form($controller,'update'); $body['categories'] = [];
+    $controller->handleRequest(new Request('POST',$body));
+    check(DataHandler::$writes[0][0][NewstickerRepository::TABLE][1]['categories'] === '', 'all categories cannot be cleared');
+
+    foreach ([['999'],['14'],['15'],['16'],['17'],[['11']],'11',[-1]] as $invalidCategories) {
+        resetState(); $body = form($controller,'update'); $body['categories'] = $invalidCategories;
+        $response = $controller->handleRequest(new Request('POST',$body));
+        check(DataHandler::$writes === [] && $response->data['error'] !== '', 'invalid category assignment accepted');
+    }
+    resetState(); $GLOBALS['BE_USER']->categoryMounts = ['11'];
+    $view = $controller->handleRequest(new Request())->data;
+    check(array_column($view['newCategoryOptions'],'uid') === [12,11], 'category mounts do not include descendants or expose sibling');
+    $body = form($controller,'update'); $body['categories'] = ['13'];
+    $response = $controller->handleRequest(new Request('POST',$body));
+    check(DataHandler::$writes === [] && $response->data['error'] !== '', 'category mounts bypassed on POST');
+    $body = form($controller,'update',5); $body['categories'] = [];
+    $controller->handleRequest(new Request('POST',$body));
+    check(DataHandler::$writes[0][0][NewstickerRepository::TABLE][5]['categories'] === '13', 'editing text erased categories outside user mount');
+
+    resetState(); $GLOBALS['BE_USER']->categoriesAllowed = false;
+    $body = form($controller,'update');
+    $controller->handleRequest(new Request('POST',$body));
+    check(DataHandler::$writes[0][0][NewstickerRepository::TABLE][1]['categories'] === '11', 'missing category permission erased assignment');
+    resetState(); $body = form($controller,'update'); ConnectionPool::$records[0]['categories'] = '12';
+    $response = $controller->handleRequest(new Request('POST',$body));
+    check(DataHandler::$writes === [] && $response->data['error'] !== '', 'concurrent category edit was overwritten');
     echo $checks . " standalone checks passed (controlled API doubles; TYPO3 not bootstrapped)\n";
 }

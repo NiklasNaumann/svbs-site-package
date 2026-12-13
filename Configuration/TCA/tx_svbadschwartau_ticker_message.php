@@ -16,6 +16,13 @@ return [
         'iconfile' => 'EXT:sv_bad_schwartau/Resources/Public/Icons/Extension.svg',
     ],
     'columns' => [
+        'categories' => [
+            'label' => 'Kategorien',
+            'config' => [
+                'type' => 'category',
+                'relationship' => 'oneToMany',
+            ],
+        ],
         'message' => [
             'label' => 'Kurzmeldung',
             'config' => [
@@ -36,6 +43,6 @@ return [
         ],
     ],
     'types' => [
-        '0' => ['showitem' => 'message, hidden'],
+        '0' => ['showitem' => 'message, categories, hidden'],
     ],
 ];

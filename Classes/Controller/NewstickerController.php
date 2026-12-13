@@ -34,6 +34,7 @@ final readonly class NewstickerController
     {
         $user = $GLOBALS['BE_USER'];
         $sites = $this->findAccessibleSites($user);
+        $categories = $this->findSelectableCategories($user);
         $body = $request->getParsedBody();
         $body = is_array($body) ? $body : [];
         $requestedSite = $request->getMethod() === 'POST'
@@ -63,6 +64,8 @@ final readonly class NewstickerController
         $newMessage = '';
         $editDraft = null;
         $editUid = 0;
+        $newCategoryIds = [];
+        $editCategoryIds = null;
 
         if ($request->getMethod() === 'POST') {
             $action = is_string($body['operation'] ?? null) ? $body['operation'] : '';
@@ -70,11 +73,14 @@ final readonly class NewstickerController
             $record = $messages[$uid] ?? null;
             $instance = $identifier . ':' . $pid . ':' . ($action === 'create' ? 0 : $uid);
             $text = is_string($body['message'] ?? null) ? $body['message'] : null;
+            $selectedCategories = $this->submittedCategoryIds($body['categories'] ?? [], $categories);
             if ($action === 'create') {
                 $newMessage = $text ?? '';
+                $newCategoryIds = $selectedCategories ?? [];
             } elseif ($action === 'update') {
                 $editDraft = $text;
                 $editUid = $uid;
+                $editCategoryIds = $selectedCategories;
             }
 
             if ($site === null || !in_array($action, ['create', 'update', 'toggle', 'delete'], true)) {
@@ -95,8 +101,14 @@ final readonly class NewstickerController
                     && ($normalized === '' || mb_strlen($normalized, 'UTF-8') > 1000)
                 ) {
                     $error = 'Bitte eine Kurzmeldung mit 1 bis 1000 Zeichen eingeben.';
+                } elseif (in_array($action, ['create', 'update'], true) && $selectedCategories === null) {
+                    $error = 'Bitte nur freigegebene Kategorien auswählen.';
                 } else {
-                    $this->writeMessage($action, $pid, $uid, $normalized, $record, $error);
+                    // Categories outside this user's selection scope must survive text edits.
+                    $preserved = array_diff(NewstickerRepository::categoryIds($record['categories'] ?? ''), array_keys($categories));
+                    $assignedCategories = array_values(array_unique(array_merge($selectedCategories ?? [], $preserved)));
+                    sort($assignedCategories, SORT_NUMERIC);
+                    $this->writeMessage($action, $pid, $uid, $normalized, $assignedCategories, $record, $error);
                     if ($error === '') {
                         $this->cacheManager->flushCachesInGroupByTag('pages', 'svbs_newsticker_pid_' . $pid);
                         return new RedirectResponse((string) $this->uriBuilder->buildUriFromRoute(
@@ -117,6 +129,17 @@ final readonly class NewstickerController
             $message['editMessage'] = $editUid === (int) $message['uid'] && $editDraft !== null
                 ? $editDraft
                 : $message['message'];
+            $assigned = NewstickerRepository::categoryIds($message['categories'] ?? '');
+            $message['hasCategories'] = $assigned !== [];
+            $message['categoryOptions'] = $this->categoryOptions(
+                $categories,
+                $editUid === (int) $message['uid'] && $editCategoryIds !== null ? $editCategoryIds : $assigned,
+            );
+            $message['categoryLabels'] = array_values(array_map(
+                static fn (int $id): string => $categories[$id]['title'],
+                array_values(array_intersect($assigned, array_keys($categories))),
+            ));
+            $message['restrictedCategoryCount'] = count(array_diff($assigned, array_keys($categories)));
         }
         unset($message);
 
@@ -135,6 +158,7 @@ final readonly class NewstickerController
             'messages' => $messages,
             'canCreate' => $canCreate,
             'newMessage' => $newMessage,
+            'newCategoryOptions' => $this->categoryOptions($categories, $newCategoryIds),
             'moduleUri' => (string) $this->uriBuilder->buildUriFromRoute('web_svbs_newsticker'),
             'createToken' => $formProtection->generateToken('svbs_newsticker', 'create', $identifier . ':' . $pid . ':0'),
             'error' => $error,
@@ -169,21 +193,77 @@ final readonly class NewstickerController
         return $sites;
     }
 
-    private function revision(array $record): string
+    private function findSelectableCategories(BackendUserAuthentication $user): array
     {
-        return hash('sha256', serialize([$record['message'], (int) $record['hidden'], (int) $record['tstamp']]));
+        if (!$user->check('tables_select', 'sys_category')) {
+            return [];
+        }
+        $categories = array_column($this->repository->findCategories(), null, 'uid');
+        if ($user->isAdmin()) {
+            return $categories;
+        }
+        $allowed = array_fill_keys(array_map('intval', $user->getCategoryMountPoints()), true);
+        if ($allowed === []) {
+            return $categories;
+        }
+        do {
+            $previousCount = count($allowed);
+            foreach ($categories as $id => $category) {
+                if (isset($allowed[(int) $category['parent']])) {
+                    $allowed[$id] = true;
+                }
+            }
+        } while (count($allowed) !== $previousCount);
+        return array_intersect_key($categories, $allowed);
     }
 
-    private function writeMessage(string $action, int $pid, int $uid, string $text, ?array $record, string &$error): void
+    private function categoryOptions(array $categories, array $selected): array
+    {
+        foreach ($categories as $id => &$category) {
+            $category['selected'] = in_array((int) $id, $selected, true);
+        }
+        unset($category);
+        return $categories;
+    }
+
+    private function submittedCategoryIds(mixed $submitted, array $categories): ?array
+    {
+        if (!is_array($submitted)) {
+            return null;
+        }
+        $selected = [];
+        foreach ($submitted as $id) {
+            if ((!is_string($id) && !is_int($id))
+                || !ctype_digit((string) $id)
+                || !isset($categories[(int) $id])
+            ) {
+                return null;
+            }
+            $selected[] = (int) $id;
+        }
+        return array_values(array_unique($selected));
+    }
+
+    private function revision(array $record): string
+    {
+        return hash('sha256', serialize([
+            $record['message'],
+            (int) $record['hidden'],
+            (int) $record['tstamp'],
+            NewstickerRepository::categoryIds($record['categories'] ?? ''),
+        ]));
+    }
+
+    private function writeMessage(string $action, int $pid, int $uid, string $text, array $categoryIds, ?array $record, string &$error): void
     {
         $data = [];
         $commands = [];
         if ($action === 'delete') {
             $commands = [NewstickerRepository::TABLE => [$uid => ['delete' => 1]]];
         } elseif ($action === 'create') {
-            $data = [NewstickerRepository::TABLE => ['NEWsvbsTicker' => ['pid' => $pid, 'message' => $text, 'hidden' => 0]]];
+            $data = [NewstickerRepository::TABLE => ['NEWsvbsTicker' => ['pid' => $pid, 'message' => $text, 'hidden' => 0, 'categories' => implode(',', $categoryIds)]]];
         } else {
-            $fields = $action === 'toggle' ? ['hidden' => (int) !$record['hidden']] : ['message' => $text];
+            $fields = $action === 'toggle' ? ['hidden' => (int) !$record['hidden']] : ['message' => $text, 'categories' => implode(',', $categoryIds)];
             $data = [NewstickerRepository::TABLE => [$uid => $fields]];
         }
         // TYPO3 handles permissions, history, soft deletion and the normal record cache tags.

@@ -1,0 +1,19 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<fieldset class="mb-3">
+    <legend class="form-label">Kategorien (optional)</legend>
+    <f:if condition="{options}">
+        <f:then>
+            <f:for each="{options}" as="category">
+                <div class="form-check">
+                    <f:if condition="{category.selected}">
+                        <f:then><input type="checkbox" class="form-check-input" id="{prefix}-category-{category.uid}" name="categories[]" value="{category.uid}" checked></f:then>
+                        <f:else><input type="checkbox" class="form-check-input" id="{prefix}-category-{category.uid}" name="categories[]" value="{category.uid}"></f:else>
+                    </f:if>
+                    <label class="form-check-label" for="{prefix}-category-{category.uid}">{category.title}</label>
+                </div>
+            </f:for>
+        </f:then>
+        <f:else><p class="text-muted">Keine auswählbaren Kategorien vorhanden.</p></f:else>
+    </f:if>
+</fieldset>
+</html>

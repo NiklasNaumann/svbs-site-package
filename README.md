@@ -26,8 +26,8 @@ die Ausgabe; es hat keine Text- oder Überschriftenfelder.
 5. Der Redaktion die unten genannten Rechte geben und das Backend neu laden.
 
 Pro Website kann ein eigener Speicherordner konfiguriert werden. Mehrere
-Websites können bei Bedarf denselben Ordner verwenden. Alle Ticker-Elemente
-einer Website zeigen dieselben aktiven Meldungen an. Ohne konfigurierte PID
+Websites können bei Bedarf denselben Ordner verwenden. Jedes Ticker-Element
+kann die aktiven Meldungen über seine Kategorieauswahl filtern. Ohne konfigurierte PID
 oder aktive Meldungen bleibt die Ausgabe leer. Alte Texte aus `tt_content`
 werden nicht mehr angezeigt und nicht automatisch importiert; benötigte Texte
 im Modul als einzelne Meldungen neu anlegen.
@@ -42,9 +42,25 @@ Modul gewählt. Oben steht das Eingabefeld **Neue Kurzmeldung** mit
 - Jede Meldung ist ein eigener Datensatz, maximal 1000 Zeichen, reiner Text.
 - Neue Meldungen stehen oben und werden auch im Laufband zuerst ausgegeben.
 - Unter **Bearbeiten** lässt sich eine einzelne Meldung ändern.
+- Beim Hinzufügen und Bearbeiten lassen sich mehrere vorhandene
+  TYPO3-Kategorien auswählen. Die Liste zeigt die zugewiesenen Kategorien an.
 - **Ausblenden / Einblenden** steuert die Veröffentlichung.
 - Unter **Löschen** wird das Löschen bestätigt. TYPO3 löscht die Datensätze
   zunächst nur logisch; sie können über den Papierkorb wiederhergestellt werden.
+
+### Kategorien filtern
+
+Im Inhaltselement **Newsticker** unter **Newsticker-Kategorien** die gewünschten
+Kategorien auswählen. Die Texte selbst werden weiterhin ausschließlich im
+Modul gepflegt.
+
+- Ohne Kategorieauswahl erscheinen alle aktiven Meldungen, auch solche ohne Kategorie.
+- Bei einer Auswahl erscheinen nur Meldungen mit mindestens einer dieser Kategorien
+  (ODER-Verknüpfung). Der Filter vergleicht direkt zugewiesene Kategorien.
+- Meldungen können mehreren Kategorien angehören und erscheinen dennoch nur einmal.
+
+Die neuen Kategorie-Felder werden mit `extension:setup` angelegt; bestehende
+Meldungen sind zunächst ohne Kategorie und bleiben in ungefilterten Tickern sichtbar.
 
 Schreibzugriffe laufen über TYPO3s DataHandler mit Rechteprüfung und Historie.
 Formulare sind gegen CSRF und versehentliches Überschreiben zwischenzeitlich
@@ -60,6 +76,10 @@ In der Backend-Benutzergruppe freigeben:
   Lesen und Bearbeiten.
 - Datenbank-Mount auf den konfigurierten Systemordner und dort das Seitenrecht
   **Inhalt bearbeiten**.
+- Leserechte auf **Kategorien (sys_category)** für die Kategorieauswahl.
+  Die Kategorie-Mounts der Benutzer und Gruppen begrenzen die verfügbaren
+  Kategorien einschließlich ihrer Unterkategorien. Bestehende, nicht auswählbare
+  Zuordnungen bleiben bei Textänderungen erhalten.
 
 Rechte auf das Seitenmodul oder die Tabelle `tt_content` sind für die laufende
 Pflege nicht nötig. Die Platzierung des Inhaltselements bleibt Aufgabe der

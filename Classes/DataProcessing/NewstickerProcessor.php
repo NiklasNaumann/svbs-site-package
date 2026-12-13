@@ -42,7 +42,8 @@ final class NewstickerProcessor implements DataProcessorInterface
             );
         }
 
-        $processedData['tickerMessages'] = array_column($this->repository->findByStoragePid($pid), 'message');
+        $categories = NewstickerRepository::categoryIds($processedData['data']['tx_svbs_ticker_categories'] ?? '');
+        $processedData['tickerMessages'] = array_column($this->repository->findByStoragePid($pid, false, $categories), 'message');
 
         return $processedData;
     }
